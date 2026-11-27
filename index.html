@@ -4,32 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>ניהול אישורי הגעה</title>
+<title>ניהול עדכונים</title>
 <style>
-  html,body{margin:0;height:100%;background:#2e5e4e;color:#fff;font-family:"Assistant","Segoe UI",Arial,sans-serif}
-  .box{height:100%;display:grid;place-items:center;text-align:center;padding:20px}
-  .spin{width:34px;height:34px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;margin:0 auto 14px;animation:s .8s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-  button{margin-top:14px;font:inherit;font-weight:700;padding:9px 20px;border-radius:8px;border:none;background:#fff;color:#2e5e4e;cursor:pointer}
+  html,body{margin:0;height:100%;background:#f4f6fb;font-family:Arial,sans-serif}
+  iframe{border:0;width:100%;height:100%;display:block}
+  #setup{display:none;max-width:480px;margin:60px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(30,40,80,.1)}
+  #setup input{width:100%;padding:10px;font-size:15px;border:1px solid #ccd;border-radius:8px;direction:ltr;box-sizing:border-box}
+  #setup button{margin-top:12px;padding:10px 18px;font-size:15px;border:0;border-radius:8px;background:#3b5bdb;color:#fff;cursor:pointer}
+  #err{color:#c92a2a;font-size:14px;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="box"><div id="msg"><div class="spin"></div>טוען את לוח הניהול</div></div>
+<div id="setup">
+  <h2>כניסה ללוח הניהול</h2>
+  <p>מקלידים פעם אחת את הסיסמה. היא נשמרת רק בדפדפן הזה.</p>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button onclick="save()">כניסה</button>
+  <div id="err"></div>
+</div>
 <script>
-// ===== כתובת הסקריפט של גוגל (מסתיימת ב-/exec). זו השורה היחידה שאולי תצטרכו לשנות =====
-const API = 'https://script.google.com/macros/s/AKfycbx9a2GhLO2OHEcQY6_MbSRx0GHobs8zfI9kPGReeEUWV_3tlhYf_Er7BIfPRgE2Nvpc/exec';
-// ==========================================================================================
-const sys = (new URLSearchParams(location.search).get('sys') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
-fetch(API, { method: 'POST', body: JSON.stringify({ action: 'apiGetUi', args: [sys] }) })
-  .then(r => r.json())
-  .then(j => {
-    if (!j.ok) throw new Error(j.error);
-    document.open(); document.write(j.result); document.close();
-  })
-  .catch(e => {
-    document.getElementById('msg').innerHTML = 'לא הצלחנו לטעון את לוח הניהול.<br><small>' +
-      String(e.message || e).replace(/</g, '&lt;') + '</small><br><button onclick="location.reload()">לנסות שוב</button>';
-  });
+  // הקובץ הזה ציבורי - אין בו סיסמה. הסיסמה מגיעה מסוף הקישור (#...) או מהדפדפן, ולא נשלחת לגיטהאב.
+  // להחלפת סיסמה בדפדפן: לפתוח את הקישור עם #reset בסוף
+  var BASE = 'https://script.google.com/macros/s/AKfycbweTVZIWwbiU7dvxElIanR7V6JBfLc-kZjP4nF1fGgmc_sJrNCTFcR9ek874qoaafhm/exec?action=admin&p=';
+  var KEY = 'admin_pass';
+  function go(p) {
+    document.body.innerHTML = '<iframe src="' + BASE + encodeURIComponent(p) + '" allow="autoplay; clipboard-write"></iframe>';
+  }
+  function save() {
+    var p = document.getElementById('pw').value.trim();
+    if (!/^[0-9a-f]{32}$/i.test(p)) { document.getElementById('err').textContent = 'הסיסמה לא נראית תקינה'; return; }
+    try { localStorage.setItem(KEY, p); } catch (e) {}
+    go(p);
+  }
+  var h = location.hash.replace('#', ''), p = null;
+  try {
+    if (h === 'reset') localStorage.removeItem(KEY);
+    else if (/^[0-9a-f]{32}$/i.test(h)) localStorage.setItem(KEY, h);
+    p = localStorage.getItem(KEY);
+  } catch (e) {}
+  if (/^[0-9a-f]{32}$/i.test(h)) { p = h; history.replaceState(null, '', location.pathname); }   // מסתיר את הסיסמה משורת הכתובת
+  if (p) go(p); else document.getElementById('setup').style.display = 'block';
 </script>
 </body>
 </html>
